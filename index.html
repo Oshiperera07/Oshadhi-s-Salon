@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Oshadhi's Salon</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Montserrat:wght@300;400;500;600&display=swap');
+    
+    :root {
+      --primary: #FF758F;
+      --primary-light: #FFB7C5;
+      --primary-dark: #CC5C72;
+      --text-dark: #2D3748;
+      --text-light: #4A5568;
+      --background: #FFF5F7;
+      --white: #FFFFFF;
+      --accent: #805AD5;
+    }
+    
+    body {
+      font-family: 'Montserrat', sans-serif;
+      scroll-behavior: smooth;
+    }
+    
+    h1, h2, h3 {
+      font-family: 'Playfair Display', serif;
+    }
+    
+    .fancy-underline {
+      position: relative;
+    }
+    
+    .fancy-underline::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      left: 0;
+      width: 60px;
+      height: 3px;
+      background: var(--primary);
+      border-radius: 3px;
+    }
+    
+    .service-card {
+      transition: all 0.3s ease;
+    }
+    
+    .service-card:hover {
+      transform: translateY(-10px);
+    }
+    
+    .canvas-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      opacity: 0.5;
+    }
+    
+    #three-background {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100vh;
+      z-index: -2;
+    }
+    
+    .testimonial-slider {
+      scroll-snap-type: x mandatory;
+    }
+    
+    .testimonial-item {
+      scroll-snap-align: center;
+    }
+    
+    .gallery-item {
+      transition: all 0.3s ease;
+    }
+    
+    .gallery-item:hover {
+      transform: scale(1.03);
+    }
+    
+    .animated-gradient {
+      background: linear-gradient(-45deg, var(--primary-light), var(--primary), var(--accent), var(--primary-dark));
+      background-size: 400% 400%;
+      animation: gradient 15s ease infinite;
+    }
+    
+    @keyframes gradient {
+      0% {
+        background-position: 0% 50%;
+      }
+      50% {
+        background-position: 100% 50%;
+      }
+      100% {
+        background-position: 0% 50%;
+      }
+    }
+    
+    .navbar-active {
+      color: var(--primary);
+      font-weight: 600;
+      border-bottom: 2px solid var(--primary);
+    }
+  </style>
+</head>
+<body class="bg-pink-50 text-gray-800">
+  <!-- Three.js Background -->
+  <div id="three-background"></div>
+
+  <!-- P5.js Background -->
+  <div id="p5-container" class="fixed inset-0 opacity-10 z-0"></div>
+
+  <!-- Header -->
+  <header class="relative z-10">
+    <!-- Navigation -->
+    <nav class="bg-white/80 backdrop-blur-md sticky top-0 shadow-sm" id="main-nav">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-20">
+          <div class="flex-shrink-0 flex items-center">
+            <div class="h-12 w-12 rounded-full bg-gradient-to-r from-pink-400 to-purple-500 flex items-center justify-center text-white font-bold text-xl">OS</div>
+            <span class="ml-3 font-semibold text-xl text-gray-800 hidden sm:block">Oshadhi's Salon</span>
+          </div>
+          
+          <div class="hidden md:flex space-x-8">
+            <button onclick="showPage('home')" class="nav-item px-2 py-1 text-gray-700 hover:text-pink-500 transition">Home</button>
+            <button onclick="showPage('services')" class="nav-item px-2 py-1 text-gray-700 hover:text-pink-500 transition">Services</button>
+            <button onclick="showPage('gallery')" class="nav-item px-2 py-1 text-gray-700 hover:text-pink-500 transition">Gallery</button>
+            <button onclick="showPage('team')" class="nav-item px-2 py-1 text-gray-700 hover:text-pink-500 transition">Our Team</button>
+            <button onclick="showPage('testimonials')" class="nav-item px-2 py-1 text-gray-700 hover:text-pink-500 transition">Testimonials</button>
+            <button onclick="showPage('contact')" class="nav-item px-2 py-1 text-gray-700 hover:text-pink-500 transition">Contact</button>
+          </div>
+          
+          <div class="hidden md:flex items-center space-x-4">
+            <button class="bg-pink-100 hover:bg-pink-200 text-pink-700 px-4 py-2 rounded-md transition">Book Now</button>
+            <button class="bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-md transition">Login</button>
+          </div>
+          
+          <div class="md:hidden flex items-center">
+            <button id="mobile-menu-button" class="text-gray-700 hover:text-pink-500">
+              <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Mobile menu -->
+      <div id="mobile-menu" class="hidden md:hidden bg-white/90 backdrop-blur-md shadow-lg">
+        <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+          <button onclick="showPage('home'); closeMobileMenu()" class="block px-3 py-2 w-full text-left rounded-md hover:bg-pink-100 hover:text-pink-500">Home</button>
+          <button onclick="showPage('services'); closeMobileMenu()" class="block px-3 py-2 w-full text-left rounded-md hover:bg-pink-100 hover:text-pink-500">Services</button>
+          <button onclick="showPage('gallery'); closeMobileMenu()" class="block px-3 py-2 w-full text-left rounded-md hover:bg-pink-100 hover:text-pink-500">Gallery</button>
+          <button onclick="showPage('team'); closeMobileMenu()" class="block px-3 py-2 w-full text-left rounded-md hover:bg-pink-100 hover:text-pink-500">Our Team</button>
+          <button onclick="showPage('testimonials'); closeMobileMenu()" class="block px-3 py-2 w-full text-left rounded-md hover:bg-pink-100 hover:text-pink-500">Testimonials</button>
+          <button onclick="showPage('contact'); closeMobileMenu()" class="block px-3 py-2 w-full text-left rounded-md hover:bg-pink-100 hover:text-pink-500">Contact</button>
+        </div>
+        <div class="pt-4 pb-3 border-t border-pink-100">
+          <div class="flex items-center px-4 space-x-3">
+            <button class="flex-1 bg-pink-100 hover:bg-pink-200 text-pink-700 px-4 py-2 rounded-md transition">Book Now</button>
+            <button class="flex-1 bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-md transition">Login</button>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="relative z-10">
+    <!-- Home Page -->
+    <section id="home" class="page">
+      <!-- Hero Section -->
+      <div class="relative overflow-hidden">
+        <div class="animated-gradient absolute inset-0 opacity-25"></div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-32">
+          <div class="md:flex md:items-center">
+            <div class="md:w-1/2">
+              <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-800 leading-tight">
+                Beauty is an <span class="text-pink-500">experience</span>, not just a service
+              </h1>
+              <p class="mt-6 text-lg md:text-xl text-gray-600 max-w-2xl">
+                At Oshadhi's Salon, we create personalized beauty experiences that enhance your natural charm and boost your confidence.
+              </p>
+              <div class="mt-10 flex flex-col sm:flex-row gap-4">
+                <button class="bg-pink-500 hover:bg-pink-600 text-white px-8 py-3 rounded-md font-medium transition transform hover:-translate-y-1 shadow-md">
+                  Book Appointment
+                </button>
+                <button class="bg-white hover:bg-pink-50 text-pink-500 px-8 py-3 rounded-md font-medium transition border border-pink-200 transform hover:-translate-y-1 shadow-sm">
+                  Explore Services
+                </button>
+              </div>
+            </div>
+            <div class="md:w-1/2 mt-10 md:mt-0 flex justify-center">
+              <div id="hero-animation" class="w-full h-64 md:h-96"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Features Section -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div class="text-center mb-16">
+          <h2 class="text-3xl font-bold text-gray-800 mb-4">Why Choose Oshadhi's Salon?</h2>
+          <p class="text-gray-600 max-w-2xl mx-auto">Our dedication to excellence and customer satisfaction makes us stand out from the crowd.</p>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+          <div class="bg-white p-8 rounded-xl shadow-md hover:shadow-lg transition text-center">
+            <div class="bg-pink-100 w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-6">
+              <svg class="w-8 h-8 text-pink-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+              </svg>
+            </div>
+            <h3 class="text-xl font-semibold text-gray-800 mb-4">Expert Stylists</h3>
+            <p class="text-gray-600">Our team consists of certified professionals with years of experience in the beauty industry.</p>
+          </div>
+          
+          <div class="bg-white p-8 rounded-xl shadow-md hover:shadow-lg transition text-center">
+            <div class="bg-pink-100 w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-6">
+              <svg class="w-8 h-8 text-pink-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+              </svg>
+            </div>
+            <h3 class="text-xl font-semibold text-gray-800 mb-4">Premium Products</h3>
+            <p class="text-gray-600">We use only high-quality, organic beauty products that nourish and protect your skin and hair.</p>
+          </div>
+          
+          <div class="bg-white p-8 rounded-xl shadow-md hover:shadow-lg transition text-center">
+            <div class="bg-pink-100 w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-6">
+              <svg class="w-8 h-8 text-pink-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+              </svg>
+            </div>
+            <h3 class="text-xl font-semibold text-gray-800 mb-4">Personalized Care</h3>
+            <p class="text-gray-600">Every treatment is tailored to your unique needs, preferences, and beauty goals.</p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Featured Services -->
+      <div class="bg-gradient-to-br from-pink-50 to-purple-50 py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center mb-16">
+            <h2 class="text-3xl font-bold text-gray-800 mb-4">Our Featured Services</h2>
+            <p class="text-gray-600 max-w-2xl mx-auto">Discover our most popular beauty treatments loved by our clients.</p>
+          </div>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div class="service-card bg-white rounded-2xl overflow-hidden shadow-md">
+              <div class="p-8">
+                <div class="flex items-center justify-center h-56 bg-pink-100 rounded-xl mb-6">
+                  <div class="text-6xl">💇‍♀️</div>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">Signature Haircut</h3>
+                <p class="text-gray-600 mb-4">Transform your look with our expert cut, wash, and styling service customized to your face shape and lifestyle.</p>
+                <div class="flex justify-between items-center">
+                  <span class="text-lg font-semibold text-pink-500">From $45</span>
+                  <button class="bg-pink-100 hover:bg-pink-200 text-pink-700 px-4 py-2 rounded-md transition">Book Now</button>
+                </div>
+              </div>
+            </div>
+            
+            <div class="service-card bg-white rounded-2xl overflow-hidden shadow-md">
+              <div class="p-8">
+                <div class="flex items-center justify-center h-56 bg-pink-100 rounded-xl mb-6">
+                  <div class="text-6xl">✨</div>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">Radiance Facial</h3>
+                <p class="text-gray-600 mb-4">Revitalize your skin with our signature facial that cleanses, exfoliates, and hydrates for a natural glow.</p>
+                <div class="flex justify-between items-center">
+                  <span class="text-lg font-semibold text-pink-500">From $75</span>
+                  <button class="bg-pink-100 hover:bg-pink-200 text-pink-700 px-4 py-2 rounded-md transition">Book Now</button>
+                </div>
+              </div>
+            </div>
+            
+            <div class="service-card bg-white rounded-2xl overflow-hidden shadow-md">
+              <div class="p-8">
+                <div class="flex items-center justify-center h-56 bg-pink-100 rounded-xl mb-6">
+                  <div class="text-6xl">👰</div>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">Bridal Package</h3>
+                <p class="text-gray-600 mb-4">Complete bridal beauty preparation including hair styling, makeup, and pre-wedding skin treatments.</p>
+                <div class="flex justify-between items-center">
+                  <span class="text-lg font-semibold text-pink-500">From $299</span>
+                  <button class="bg-pink-100 hover:bg-pink-200 text-pink-700 px-4 py-2 rounded-md transition">Book Now</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="text-center mt-12">
+            <button onclick="showPage('services')" class="bg-pink-500 hover:bg-pink-600 text-white px-8 py-3 rounded-md font-medium transition">
+              View All Services
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Testimonials Preview -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div class="text-center mb-16">
+          <h2 class="text-3xl font-bold text-gray-800 mb-4">What Our Clients Say</h2>
+          <p class="text-gray-600 max-w-2xl mx-auto">Hear from our satisfied customers about their experiences at Oshadhi's Salon.</p>
+        </div>
+        
+        <div class="bg-gradient-to-r from-pink-500 to-purple-500 p-1 rounded-2xl">
+          <div class="bg-white rounded-xl p-8">
+            <div class="flex flex-col md:flex-row gap-8">
+              <div class="md:w-1/3 flex justify-center">
+                <div class="w-32 h-32 rounded-full bg-pink-100 flex items-center justify-center">
+                  <svg class="w-16 h-16 text-pink-300" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                    <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path>
+                  </svg>
+                </div>
+              </div>
+              <div class="md:w-2/3">
+                <div class="text-pink-500 flex mb-4">
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                  </svg>
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                  </svg>
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                  </svg>
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                  </svg>
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                  </svg>
+                </div>
+                <blockquote class="text-lg italic text-gray-600 mb-6">"I've been coming to Oshadhi's Salon for over a year now and wouldn't go anywhere else. The team is incredibly skilled and always makes me feel special. My hair has never looked better!"</blockquote>
+                <div>
+                  <p class="font-semibold text-gray-800">Minal Perera</p>
+                  <p class="text-gray-500 text-sm">Regular Client</p>
+                </div>
+              </div>
+            </div>
+            
+            <div class="mt-8 text-center">
+              <button onclick="showPage('testimonials')" class="text-pink-500 hover:text-pink-600 font-medium inline-flex items-center">
+                Read More Testimonials
+                <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Booking CTA -->
+      <div class="bg-pink-500 py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+            <div class="md:w-2/3">
+              <h2 class="text-3xl font-bold text-white mb-4">Ready for a Beauty Experience?</h2>
+              <p class="text-pink-100 mb-6 md:mb-0">Book your appointment today and experience the best beauty treatments in town.</p>
+            </div>
+            <div class="md:w-1/3 flex justify-center md:justify-end">
+              <button class="bg-white hover:bg-pink-50 text-pink-500 px-8 py-3 rounded-md font-medium transition transform hover:-translate-y-1 shadow-md">
+                Book Your Visit
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Services Page -->
+    <section id="services" class="page hidden">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div class="text-center mb-16">
+          <h2 class="text-3xl font-bold text-gray-800 mb-4">Our Comprehensive Services</h2>
+          <p class="text-gray-600 max-w-2xl mx-auto">Discover our full range of beauty treatments designed to enhance your natural beauty.</p>
+        </div>
+        
+        <!-- Service Categories Tabs -->
+        <div class="mb-12">
+          <div class="flex flex-wrap justify-center gap-4">
+            <button class="service-tab active bg-pink-500 text-white px-6 py-2 rounded-full font-medium" data-target="all">All Services</button>
+            <button class="service-tab bg-gray-200 hover:bg-pink-100 text-gray-700 px-6 py-2 rounded-full font-medium transition" data-target="hair">Hair</button>
+            <button class="service-tab bg-gray-200 hover:bg-pink-100 text-gray-700 px-6 py-2 rounded-full font-medium transition" data-target="face">Face & Skin</button>
+            <button class="service-tab bg-gray-200 hover:bg-pink-100 text-gray-700 px-6 py-2 rounded-full font-medium transition" data-target="body">Body & Spa</button>
+            <button class="service-tab bg-gray-200 hover:bg-pink-100 text-gray-700 px-6 py-2 rounded-full font-medium transition" data-target="nails">Nails</button>
+            <button class="service-tab bg-gray-200 hover:bg-pink-100 text-gray-700 px-6 py-2 rounded-full font-medium transition" data-target="bridal">Bridal</button>
+          </div>
+        </div>
+        
+        <!-- Service Listings -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <!-- Hair Services -->
+          <div class="service-item hair all bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-start">
+              <div class="mr-4 bg-pink-100 rounded-full p-3">
+                <div class="text-2xl">💇‍
+
+
+                  <div class="text-2xl">💇‍♀️</div>
+              </div>
+              <div class="flex-1">
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">Haircut & Styling</h3>
+                <p class="text-gray-600 mb-4">Expert cuts and styling for all hair types, customized to enhance your features.</p>
+                <div class="flex flex-wrap gap-2">
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Women's Cut & Style</span>
+                    <span class="text-pink-500 font-medium">$45-65</span>
+                  </div>
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Men's Cut & Style</span>
+                    <span class="text-pink-500 font-medium">$35-50</span>
+                  </div>
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Blowout & Styling</span>
+                    <span class="text-pink-500 font-medium">$40-60</span>
+                  </div>
+                </div>
+                <button class="mt-4 bg-pink-100 hover:bg-pink-200 text-pink-700 px-4 py-2 rounded-md transition w-full">Book Service</button>
+              </div>
+            </div>
+          </div>
+          
+          <div class="service-item hair all bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-start">
+              <div class="mr-4 bg-pink-100 rounded-full p-3">
+                <div class="text-2xl">🎨</div>
+              </div>
+              <div class="flex-1">
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">Hair Coloring</h3>
+                <p class="text-gray-600 mb-4">Premium hair coloring services using high-quality, gentle products.</p>
+                <div class="flex flex-wrap gap-2">
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Root Touch-Up</span>
+                    <span class="text-pink-500 font-medium">$60-80</span>
+                  </div>
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Full Color</span>
+                    <span class="text-pink-500 font-medium">$90-150</span>
+                  </div>
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Highlights/Balayage</span>
+                    <span class="text-pink-500 font-medium">$120-200</span>
+                  </div>
+                </div>
+                <button class="mt-4 bg-pink-100 hover:bg-pink-200 text-pink-700 px-4 py-2 rounded-md transition w-full">Book Service</button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Face & Skin Services -->
+          <div class="service-item face all bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-start">
+              <div class="mr-4 bg-pink-100 rounded-full p-3">
+                <div class="text-2xl">✨</div>
+              </div>
+              <div class="flex-1">
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">Facial Treatments</h3>
+                <p class="text-gray-600 mb-4">Rejuvenating facials tailored to your skin type and concerns.</p>
+                <div class="flex flex-wrap gap-2">
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Express Facial</span>
+                    <span class="text-pink-500 font-medium">$45</span>
+                  </div>
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Deep Cleansing</span>
+                    <span class="text-pink-500 font-medium">$75</span>
+                  </div>
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Anti-Aging Treatment</span>
+                    <span class="text-pink-500 font-medium">$95</span>
+                  </div>
+                </div>
+                <button class="mt-4 bg-pink-100 hover:bg-pink-200 text-pink-700 px-4 py-2 rounded-md transition w-full">Book Service</button>
+              </div>
+            </div>
+          </div>
+          
+          <div class="service-item face all bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-start">
+              <div class="mr-4 bg-pink-100 rounded-full p-3">
+                <div class="text-2xl">💄</div>
+              </div>
+              <div class="flex-1">
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">Makeup Services</h3>
+                <p class="text-gray-600 mb-4">Professional makeup application for any occasion using premium products.</p>
+                <div class="flex flex-wrap gap-2">
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Natural Everyday</span>
+                    <span class="text-pink-500 font-medium">$55</span>
+                  </div>
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Special Occasion</span>
+                    <span class="text-pink-500 font-medium">$85</span>
+                  </div>
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Bridal Trial</span>
+                    <span class="text-pink-500 font-medium">$120</span>
+                  </div>
+                </div>
+                <button class="mt-4 bg-pink-100 hover:bg-pink-200 text-pink-700 px-4 py-2 rounded-md transition w-full">Book Service</button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Body & Spa Services -->
+          <div class="service-item body all bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-start">
+              <div class="mr-4 bg-pink-100 rounded-full p-3">
+                <div class="text-2xl">💆‍♀️</div>
+              </div>
+              <div class="flex-1">
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">Massage Therapy</h3>
+                <p class="text-gray-600 mb-4">Relaxing massages that release tension and promote wellness.</p>
+                <div class="flex flex-wrap gap-2">
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Back & Shoulders (30 min)</span>
+                    <span class="text-pink-500 font-medium">$50</span>
+                  </div>
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Full Body (60 min)</span>
+                    <span class="text-pink-500 font-medium">$90</span>
+                  </div>
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Hot Stone Therapy</span>
+                    <span class="text-pink-500 font-medium">$115</span>
+                  </div>
+                </div>
+                <button class="mt-4 bg-pink-100 hover:bg-pink-200 text-pink-700 px-4 py-2 rounded-md transition w-full">Book Service</button>
+              </div>
+            </div>
+          </div>
+          
+          <div class="service-item body all bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-start">
+              <div class="mr-4 bg-pink-100 rounded-full p-3">
+                <div class="text-2xl">🧖‍♀️</div>
+              </div>
+              <div class="flex-1">
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">Body Treatments</h3>
+                <p class="text-gray-600 mb-4">Rejuvenating treatments that exfoliate, hydrate, and nourish your skin.</p>
+                <div class="flex flex-wrap gap-2">
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Body Scrub</span>
+                    <span class="text-pink-500 font-medium">$65</span>
+                  </div>
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Body Wrap</span>
+                    <span class="text-pink-500 font-medium">$85</span>
+                  </div>
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Detox Treatment</span>
+                    <span class="text-pink-500 font-medium">$95</span>
+                  </div>
+                </div>
+                <button class="mt-4 bg-pink-100 hover:bg-pink-200 text-pink-700 px-4 py-2 rounded-md transition w-full">Book Service</button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Nail Services -->
+          <div class="service-item nails all bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-start">
+              <div class="mr-4 bg-pink-100 rounded-full p-3">
+                <div class="text-2xl">💅</div>
+              </div>
+              <div class="flex-1">
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">Manicure</h3>
+                <p class="text-gray-600 mb-4">Nail care and polish application for beautifully groomed hands.</p>
+                <div class="flex flex-wrap gap-2">
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Express Manicure</span>
+                    <span class="text-pink-500 font-medium">$25</span>
+                  </div>
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Signature Manicure</span>
+                    <span class="text-pink-500 font-medium">$40</span>
+                  </div>
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Gel Manicure</span>
+                    <span class="text-pink-500 font-medium">$55</span>
+                  </div>
+                </div>
+                <button class="mt-4 bg-pink-100 hover:bg-pink-200 text-pink-700 px-4 py-2 rounded-md transition w-full">Book Service</button>
+              </div>
+            </div>
+          </div>
+          
+          <div class="service-item nails all bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-start">
+              <div class="mr-4 bg-pink-100 rounded-full p-3">
+                <div class="text-2xl">👣</div>
+              </div>
+              <div class="flex-1">
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">Pedicure</h3>
+                <p class="text-gray-600 mb-4">Luxurious foot treatments that pamper and rejuvenate tired feet.</p>
+                <div class="flex flex-wrap gap-2">
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Express Pedicure</span>
+                    <span class="text-pink-500 font-medium">$35</span>
+                  </div>
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Spa Pedicure</span>
+                    <span class="text-pink-500 font-medium">$55</span>
+                  </div>
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Deluxe Pedicure</span>
+                    <span class="text-pink-500 font-medium">$75</span>
+                  </div>
+                </div>
+                <button class="mt-4 bg-pink-100 hover:bg-pink-200 text-pink-700 px-4 py-2 rounded-md transition w-full">Book Service</button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Bridal Services -->
+          <div class="service-item bridal all bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-start">
+              <div class="mr-4 bg-pink-100 rounded-full p-3">
+                <div class="text-2xl">👰</div>
+              </div>
+              <div class="flex-1">
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">Bridal Packages</h3>
+                <p class="text-gray-600 mb-4">Complete beauty services for your special day, customized to your wedding style.</p>
+                <div class="flex flex-wrap gap-2">
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Bridal Hair & Makeup</span>
+                    <span class="text-pink-500 font-medium">$250</span>
+                  </div>
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Bridal Party Services</span>
+                    <span class="text-pink-500 font-medium">$150/person</span>
+                  </div>
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Complete Bridal Package</span>
+                    <span class="text-pink-500 font-medium">$499</span>
+                  </div>
+                </div>
+                <button class="mt-4 bg-pink-100 hover:bg-pink-200 text-pink-700 px-4 py-2 rounded-md transition w-full">Book Consultation</button>
+              </div>
+            </div>
+          </div>
+          
+          <div class="service-item bridal all bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition">
+            <div class="flex items-start">
+              <div class="mr-4 bg-pink-100 rounded-full p-3">
+                <div class="text-2xl">📅</div>
+              </div>
+              <div class="flex-1">
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">Bridal Timeline</h3>
+                <p class="text-gray-600 mb-4">Comprehensive beauty preparation timeline for before your wedding day.</p>
+                <div class="flex flex-wrap gap-2">
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">3-Month Prep Plan</span>
+                    <span class="text-pink-500 font-medium">Custom</span>
+                  </div>
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Pre-Wedding Trials</span>
+                    <span class="text-pink-500 font-medium">$120-200</span>
+                  </div>
+                  <div class="flex justify-between w-full">
+                    <span class="text-gray-700">Wedding Day Emergency Kit</span>
+                    <span class="text-pink-500 font-medium">$75</span>
+                  </div>
+                </div>
+                <button class="mt-4 bg-pink-100 hover:bg-pink-200 text-pink-700 px-4 py-2 rounded-md transition w-full">Book Consultation</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Service Packages -->
+        <div class="mt-16">
+          <div class="text-center mb-12">
+            <h3 class="text-2xl font-bold text-gray-800 mb-4">Special Packages</h3>
+            <p class="text-gray-600 max-w-2xl mx-auto">Enjoy our curated combinations of services at special prices.</p>
+          </div>
+          
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div class="bg-gradient-to-b from-pink-100 to-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition">
+              <div class="bg-pink-500 text-white py-3 px-6 text-center">
+                <span class="font-semibold">Most Popular</span>
+              </div>
+              <div class="p-6">
+                <h4 class="text-xl font-semibold text-gray-800 mb-4">Day Spa Retreat</h4>
+                <p class="text-gray-600 mb-6">A perfect way to unwind and rejuvenate yourself.</p>
+                <ul class="space-y-2 mb-6">
+                  <li class="flex items-center">
+                    <svg class="w-5 h-5 text-pink-500 mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span class="text-gray-700">60-min Relaxation Massage</span>
+                  </li>
+                  <li class="flex items-center">
+                    <svg class="w-5 h-5 text-pink-500 mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span class="text-gray-700">Express Facial</span>
+                  </li>
+                  <li class="flex items-center">
+                    <svg class="w-5 h-5 text-pink-500 mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span class="text-gray-700">Spa Pedicure</span>
+                  </li>
+                  <li class="flex items-center">
+                    <svg class="w-5 h-5 text-pink-500 mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span class="text-gray-700">Complimentary Refreshments</span>
+                  </li>
+                </ul>
+                <div class="flex justify-between items-end mb-6">
+                  <div>
+                    <span class="text-gray-500 line-through">$195</span>
+                    <span class="text-2xl font-bold text-pink-500">$159</span>
+                  </div>
+                  <span class="text-green-500 font-medium">Save $36</span>
+                </div>
+                <button class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-md font-medium transition">Book Package</button>
+              </div>
+            </div>
+            
+            <div class="bg-gradient-to-b from-pink-100 to-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition">
+              <div class="p-6">
+                <h4 class="text-xl font-semibold text-gray-800 mb-4">Glow & Shine</h4>
+                <p class="text-gray-600 mb-6">Perfect for a quick beauty refresh.</p>
+                <ul class="space-y-2 mb-6">
+                  <li class="flex items-center">
+                    <svg class="w-5 h-5 text-pink-500 mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span class="text-gray-700">Express Facial</span>
+                  </li>
+                  <li class="flex items-center">
+                    <svg class="w-5 h-5 text-pink-500 mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span class="text-gray-700">Blowout & Styling</span>
+                  </li>
+                  <li class="flex items-center">
+                    <svg class="w-5 h-5 text-pink-500 mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span class="text-gray-700">Express Manicure</span>
+                  </li>
+                </ul>
+                <div class="flex justify-between items-end mb-6">
+                  <div>
+                    <span class="text-gray-500 line-through">$135</span>
+                    <span class="text-2xl font-bold text-pink-500">$109</span>
+                  </div>
+                  <span class="text-green-500 font-medium">Save $26</span>
+                </div>
+                <button class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-md font-medium transition">Book Package</button>
+              </div>
+            </div>
+            
+            <div class="bg-gradient-to-b from-pink-100 to-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition">
+              <div class="p-6">
+                <h4 class="text-xl font-semibold text-gray-800 mb-4">Special Occasion</h4>
+                <p class="text-gray-600 mb-6">Look your best for that important event.</p>
+                <ul class="space-y-2 mb-6">
+                  <li class="flex items-center">
+                    <svg class="w-5 h-5 text-pink-500 mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span class="text-gray-700">Hair Styling</span>
+                  </li>
+                  <li class="flex items-center">
+                    <svg class="w-5 h-5 text-pink-500 mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span class="text-gray-700">Special Occasion Makeup</span>
+                  </li>
+                  <li class="flex items-center">
+                    <svg class="w-5 h-5 text-pink-500 mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span class="text-gray-700">Gel Manicure</span>
+                  </li>
+                  <li class="flex items-center">
+                    <svg class="w-5 h-5 text-pink-500 mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                    </svg>
+                    <span class="text-gray-700">Lash Application</span>
+                  </li>
+                </ul>
+                <div class="flex justify-between items-end mb-6">
+                  <div>
+                    <span class="text-gray-500 line-through">$210</span>
+                    <span class="text-2xl font-bold text-pink-500">$169</span>
+                  </div>
+                  <span class="text-green-500 font-medium">Save $41</span>
+                </div>
+                <button class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-md font-medium transition">Book Package</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Gallery Page -->
+    <section id="gallery" class="page hidden">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div class="text-center mb-16">
+          <h2 class="text-3xl font-bold text-gray-800 mb-4">Our Beauty Gallery</h2>
+          <p class="text-gray-600 max-w-2xl mx-auto">Explore our portfolio of beautiful transformations and styles.</p>
+        </div>
+        
+        <!-- Gallery Categories -->
